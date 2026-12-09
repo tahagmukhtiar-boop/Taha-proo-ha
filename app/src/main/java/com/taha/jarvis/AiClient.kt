@@ -38,7 +38,7 @@ object AiClient {
             .put("generationConfig", JSONObject().put("temperature", 0.65).put("maxOutputTokens", 1800))
         val url = "https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}"
         val request = okhttp3.Request.Builder().url(url).post(bodyJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build()
-        client.newCall(request).execute().use { response ->
+        return client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) error("Gemini HTTP ${response.code}: ${apiError(raw)}")
             val root = JSONObject(raw)
@@ -64,7 +64,7 @@ object AiClient {
         val request = okhttp3.Request.Builder().url("$base/chat/completions")
             .header("Authorization", "Bearer $key")
             .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build()
-        client.newCall(request).execute().use { response ->
+        return client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) error("API HTTP ${response.code}: ${apiError(raw)}")
             JSONObject(raw).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
