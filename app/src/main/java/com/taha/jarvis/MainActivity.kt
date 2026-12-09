@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -140,59 +139,3 @@ private fun TahaApp() {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Shortcut("▶ YouTube", "https://m.youtube.com", Modifier.weight(1f))
                             Shortcut("⌕ Google", "https://www.google.com", Modifier.weight(1f))
-                            Shortcut("⌖ Maps", "https://maps.google.com", Modifier.weight(1f))
-                        }
-                    }
-                }
-
-                if (showSettings) {
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
-                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Text("AI PROVIDER SETTINGS", color = Cyan, fontWeight = FontWeight.Bold)
-                            Text("Each phone owner enters their own API key. Keys are encrypted in Android's secure preferences on this device.", color = Color(0xFF9FB4CA), style = MaterialTheme.typography.bodySmall)
-                            Text("Provider", color = Color.LightGray)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(selected = provider == "gemini", onClick = { provider = "gemini"; if (model == "gpt-4o-mini") model = "gemini-2.5-flash" }, label = { Text("Google Gemini") })
-                                FilterChip(selected = provider == "openai", onClick = { provider = "openai"; if (model.startsWith("gemini")) model = "gpt-4o-mini" }, label = { Text("OpenAI compatible") })
-                            }
-                            OutlinedTextField(value = model, onValueChange = { model = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Model name") }, singleLine = true)
-                            OutlinedTextField(value = apiKey, onValueChange = { apiKey = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Your API key") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-                            if (provider == "openai") OutlinedTextField(value = base, onValueChange = { base = it }, modifier = Modifier.fillMaxWidth(), label = { Text("HTTPS API base URL") }, singleLine = true)
-                            Text("Voice language", color = Color.LightGray)
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                listOf("Auto", "Urdu", "Hindi", "English").forEach { FilterChip(selected = language == it, onClick = { language = it }, label = { Text(it) }) }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { saveSettings() }, modifier = Modifier.weight(1f)) { Text("SAVE SETTINGS") }
-                                OutlinedButton(onClick = {
-                                    saveSettings(); busy = true; status = "Testing API connection…"
-                                    scope.launch {
-                                        val result = runCatching { AiClient.ask(context, "Reply with: TAHA AI connection successful.") }
-                                        status = if (result.isSuccess) "API connection successful" else "API test failed: ${result.exceptionOrNull()?.message}"
-                                        busy = false
-                                    }
-                                }, modifier = Modifier.weight(1f), enabled = !busy) { Text("TEST API") }
-                            }
-                        }
-                    }
-                }
-                Text("Privacy: background listening starts only after you tap START. Android shows a persistent microphone notification/indicator. Speech recognition and AI requests may use your phone's speech provider and selected AI provider.", color = Color(0xFF8098B0), style = MaterialTheme.typography.labelSmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Shortcut(label: String, url: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }, modifier = modifier, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 7.dp, vertical = 12.dp)) { Text(label, maxLines = 1) }
-}
-
-private fun enableAssistant(context: android.content.Context) {
-    if (!Settings.canDrawOverlays(context)) {
-        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
-        return
-    }
-    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
-    runCatching { ContextCompat.startForegroundService(context, Intent(context, FloatingAssistantService::class.java)) }
-}
