@@ -13,6 +13,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Auto-fix Kotlin errors
+        run: |
+          python3 -c '
+          # 1. Fix duplicate Uri import in MainActivity.kt
+          p1 = "app/src/main/java/com/taha/jarvis/MainActivity.kt"
+          lines = open(p1, encoding="utf-8").readlines()
+          seen = False
+          out = []
+          for l in lines:
+              if l.strip() == "import android.net.Uri":
+                  if seen:
+                      continue
+                  seen = True
+              out.append(l)
+          open(p1, "w", encoding="utf-8").writelines(out)
+
+          # 2. Fix missing return statements in AiClient.kt
+          p2 = "app/src/main/java/com/taha/jarvis/AiClient.kt"
+          txt = open(p2, encoding="utf-8").read()
+          txt = txt.replace("        client.newCall(request).execute().use", "        return client.newCall(request).execute().use")
+          open(p2, "w", encoding="utf-8").write(txt)
+          '
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
