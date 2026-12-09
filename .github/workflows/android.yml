@@ -18,8 +18,11 @@ jobs:
           python3 -c '
           p1 = "app/src/main/java/com/taha/jarvis/MainActivity.kt"
           txt1 = open(p1, encoding="utf-8").read()
-          if "private fun Shortcut(" not in txt1:
-              txt1 += "\n@Composable\nprivate fun Shortcut(label: String, url: String, modifier: Modifier = Modifier) {\n    val context = LocalContext.current\n    OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }, modifier = modifier, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 7.dp, vertical = 12.dp)) { Text(label, maxLines = 1) }\n}\n\nprivate fun enableAssistant(context: android.content.Context) {\n    if (!Settings.canDrawOverlays(context)) {\n        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse(\"package:${context.packageName}\")))\n        return\n    }\n    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return\n    runCatching { ContextCompat.startForegroundService(context, Intent(context, FloatingAssistantService::class.java)) }\n}\n"
+          if "@Composable\nprivate fun Shortcut(" in txt1:
+              txt1 = txt1.split("@Composable\nprivate fun Shortcut(")[0].rstrip()
+          while txt1.count("{") > txt1.count("}"):
+              txt1 += "\n}"
+          txt1 += "\n\n@Composable\nprivate fun Shortcut(label: String, url: String, modifier: Modifier = Modifier) {\n    val context = LocalContext.current\n    OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }, modifier = modifier, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 7.dp, vertical = 12.dp)) { Text(label, maxLines = 1) }\n}\n\nprivate fun enableAssistant(context: android.content.Context) {\n    if (!Settings.canDrawOverlays(context)) {\n        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse(\"package:${context.packageName}\")))\n        return\n    }\n    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return\n    runCatching { ContextCompat.startForegroundService(context, Intent(context, FloatingAssistantService::class.java)) }\n}\n"
           open(p1, "w", encoding="utf-8").write(txt1)
 
           p2 = "app/src/main/java/com/taha/jarvis/AiClient.kt"
