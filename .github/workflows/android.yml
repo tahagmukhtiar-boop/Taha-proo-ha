@@ -18,6 +18,40 @@ jobs:
           python3 -c '
           p1 = "app/src/main/java/com/taha/jarvis/MainActivity.kt"
           txt1 = open(p1, encoding="utf-8").read()
+          settings_block = """
+                if (showSettings) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
+                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text("AI PROVIDER SETTINGS", color = Cyan, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(selected = provider == "gemini", onClick = { provider = "gemini"; if (model == "gpt-4o-mini") model = "gemini-2.5-flash" }, label = { Text("Google Gemini") })
+                                FilterChip(selected = provider == "openai", onClick = { provider = "openai"; if (model.startsWith("gemini")) model = "gpt-4o-mini" }, label = { Text("OpenAI compatible") })
+                            }
+                            OutlinedTextField(value = model, onValueChange = { model = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Model name") }, singleLine = true)
+                            OutlinedTextField(value = apiKey, onValueChange = { apiKey = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Your API key") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                            if (provider == "openai") OutlinedTextField(value = base, onValueChange = { base = it }, modifier = Modifier.fillMaxWidth(), label = { Text("HTTPS API base URL") }, singleLine = true)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { saveSettings() }, modifier = Modifier.weight(1f)) { Text("SAVE SETTINGS") }
+                                OutlinedButton(onClick = {
+                                    saveSettings(); busy = true; status = "Testing API connection…"
+                                    scope.launch {
+                                        val result = runCatching { AiClient.ask(context, "Reply with: TAHA AI connection successful.") }
+                                        status = if (result.isSuccess) "API connection successful" else "API test failed: ${result.exceptionOrNull()?.message}"
+                                        busy = false
+                                    }
+                                }, modifier = Modifier.weight(1f), enabled = !busy) { Text("TEST API") }
+                            }
+                        }
+                    }
+                }
+          """
+          if "if (showSettings)" in txt1:
+              txt1 = txt1.split("if (showSettings)")[0].rstrip()
+              while txt1.count("{") > txt1.count("}"):
+                  txt1 += "\n}"
+          target = "OutlinedButton(onClick = { showSettings = !showSettings }, shape = RoundedCornerShape(16.dp)) { Text(if (showSettings) \"CLOSE\" else \"⚙ SETTINGS\") }\n                }"
+          if target in txt1:
+              txt1 = txt1.replace(target, target + "\n" + settings_block, 1)
           if "@Composable\nprivate fun Shortcut(" in txt1:
               txt1 = txt1.split("@Composable\nprivate fun Shortcut(")[0].rstrip()
           while txt1.count("{") > txt1.count("}"):
