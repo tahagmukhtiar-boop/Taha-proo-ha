@@ -13,27 +13,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Auto-fix Kotlin errors
+      - name: Auto-fix Kotlin files
         run: |
           python3 -c '
-          # 1. Fix duplicate Uri import in MainActivity.kt
           p1 = "app/src/main/java/com/taha/jarvis/MainActivity.kt"
-          lines = open(p1, encoding="utf-8").readlines()
-          seen = False
-          out = []
-          for l in lines:
-              if l.strip() == "import android.net.Uri":
-                  if seen:
-                      continue
-                  seen = True
-              out.append(l)
-          open(p1, "w", encoding="utf-8").writelines(out)
+          txt1 = open(p1, encoding="utf-8").read()
+          if "private fun Shortcut(" not in txt1:
+              txt1 += "\n@Composable\nprivate fun Shortcut(label: String, url: String, modifier: Modifier = Modifier) {\n    val context = LocalContext.current\n    OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }, modifier = modifier, shape = RoundedCornerShape(13.dp), contentPadding = PaddingValues(horizontal = 7.dp, vertical = 12.dp)) { Text(label, maxLines = 1) }\n}\n\nprivate fun enableAssistant(context: android.content.Context) {\n    if (!Settings.canDrawOverlays(context)) {\n        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse(\"package:${context.packageName}\")))\n        return\n    }\n    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return\n    runCatching { ContextCompat.startForegroundService(context, Intent(context, FloatingAssistantService::class.java)) }\n}\n"
+          open(p1, "w", encoding="utf-8").write(txt1)
 
-          # 2. Fix missing return statements in AiClient.kt
           p2 = "app/src/main/java/com/taha/jarvis/AiClient.kt"
-          txt = open(p2, encoding="utf-8").read()
-          txt = txt.replace("        client.newCall(request).execute().use", "        return client.newCall(request).execute().use")
-          open(p2, "w", encoding="utf-8").write(txt)
+          txt2 = open(p2, encoding="utf-8").read()
+          if "return client.newCall(request).execute().use" not in txt2:
+              txt2 = txt2.replace("        client.newCall(request).execute().use", "        return client.newCall(request).execute().use")
+          open(p2, "w", encoding="utf-8").write(txt2)
           '
 
       - name: Set up JDK 17
